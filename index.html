@@ -167,7 +167,7 @@
     margin: 0 0 .2rem;
   }
   dialog h2 { font-family: var(--serif); margin: 0 0 .9rem; font-size: 1.6rem; color: #fff; }
-  #modal-corps p { white-space: pre-line; line-height: 1.6; margin: .4rem 0 1rem; font-size: 1.05rem; }
+  #modal-corps p, #enigme-corps p { white-space: pre-line; line-height: 1.6; margin: .4rem 0 1rem; font-size: 1.05rem; }
   #modal-corps img, #modal-corps iframe, #modal-corps video {
     display: block; width: 100%; border: 0; border-radius: 10px; margin: 0 0 .9rem;
   }
@@ -180,6 +180,14 @@
     background: var(--or); color: #3a2600; font-weight: 600; text-decoration: none;
   }
   #modal-corps a.lien:hover { filter: brightness(1.08); }
+  #modal-corps .bouton-enigme {
+    display: inline-block; margin: 0 .5rem .6rem 0; padding: .6rem 1.1rem;
+    border-radius: 999px; border: 2px solid var(--or);
+    background: rgba(240,207,122,.14); color: var(--or);
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+  #modal-corps .bouton-enigme:hover { background: rgba(240,207,122,.28); }
+  #modal-corps .bouton-enigme:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
   .fermer {
     position: absolute; top: .6rem; right: .7rem;
     width: 2.2rem; height: 2.2rem; border-radius: 50%;
@@ -221,6 +229,13 @@
   <div id="modal-corps"></div>
 </dialog>
 
+<dialog id="modal-enigme" aria-labelledby="enigme-titre">
+  <button class="fermer" id="fermer-enigme" aria-label="Fermer">&#10005;</button>
+  <p class="modal-jour">Énigme</p>
+  <h2 id="enigme-titre"></h2>
+  <div id="enigme-corps"></div>
+</dialog>
+
 <script>
 /* =====================================================================
    1) RÉGLAGES — c'est ici que tu personnalises le calendrier
@@ -245,6 +260,9 @@ const CONFIG = {
      video : identifiant YouTube, ex. "dQw4w9WgXcQ" — optionnel
      fichierVideo : chemin d'un fichier .mp4 du dépôt, ex. "videos/jour12.mp4" — optionnel
      affiche : image affichée avant la lecture de la vidéo, ex. "images/jour12.jpg" — optionnel
+     enigme : { texte: "...", titre: "...", bouton: "..." } — optionnel
+              un bouton sous le texte ouvre une seconde fenêtre avec l'énigme
+              (titre et bouton sont facultatifs)
      lien  : { url: "https://...", texte: "Voir" }  — optionnel
    Exemple complet :
      { titre: "Ma chanson", texte: "Écoute ça !",
@@ -272,7 +290,12 @@ const JOURS = [
   /* 18 */ { titre: "La nuit porte...", texte: ".... porte de garage" },
   /* 19 */ { titre: "Ishnuala", texte: "Ishnucutips... Ishnutcimine... Ishnuuuubeubé ?... IshnuMerlinou" },
   /* 20 */ { titre: "Aujourd'hui... et plus loin encore !", texte: "Il est temps pour un kaaaapiiiiii là levons-noouuus", image: "images/jour21.jpg"  },
-  /* 21 */ { titre: "JIMMY-ANGEL KICIKAW ANOTC !", texte: "On mérite tellement de belles choses dans la vie mais le plus beau cadeau que la vie ait pu nous donner c'est de célébrer notre venue à chaque tour du soleil et, entre ces tours, de découvrir toutes les merveilles que l'ont peut voir, vivre, ressentir. Il faut en profiter. Je te suggère d'aller regarder dehors et voir quel spectacle qu'offre le ciel aujourd'hui pour ton tour du soleil." },
+  /* 21 */ { titre: "JIMMY-ANGEL KICIKAW ANOTC !", texte: "On mérite tellement de belles choses dans la vie mais le plus beau cadeau que la vie ait pu nous donner c'est de célébrer notre venue à chaque tour du soleil et, entre ces tours, de découvrir toutes les merveilles que l'ont peut voir, vivre, ressentir. Il faut en profiter. Je te suggère d'aller regarder dehors et voir quel spectacle qu'offre le ciel aujourd'hui pour ton tour du soleil.",
+    enigme: {
+      titre: "L'énigme du jour",
+      bouton: "Ouvre ton énigme de la journée",
+      texte: "Retourne là où tu as grandi,\nLà où l'océan n'a jamais fini.\nSur les murs, les dauphins nagent encore,\nGardiens d'un monde où tout est trésor.\n\nParmi les cartons et les meubles entassés,\nUn voyageur tout bleu attend, bien rangé.\nIl a fait le tour du monde, sans bouger d'ici,\nEt garde en son dos ce que tu recherches le plus aujourd'hui.\n\nNe l'ouvre pas tout entier, ne cherche pas trop bas :\nC'est tout en haut, dans la petite poche, que je suis là."
+    } },
   /* 22 */ { titre: "Partager", texte: "Partage une recette ou un livre que tu aimes." },
   /* 23 */ { titre: "Vraie pause", texte: "Prévois trente minutes sans rien d'autre à faire. Vraiment rien." },
   /* 24 */ { titre: "Joyeuses fêtes !", texte: "La dernière porte. Merci d'avoir ouvert celles de tous les jours. Prends soin de toi et des tiens." }
@@ -449,6 +472,14 @@ const JOURS = [
       para.textContent = d.texte;
       corps.appendChild(para);
     }
+    if (d.enigme && d.enigme.texte) {
+      var be = document.createElement("button");
+      be.type = "button";
+      be.className = "bouton-enigme";
+      be.textContent = d.enigme.bouton || "Ouvre ton énigme de la journée";
+      be.addEventListener("click", function () { afficherEnigme(jour, d.enigme); });
+      corps.appendChild(be);
+    }
     if (d.lien && d.lien.url && /^https?:\/\//i.test(d.lien.url)) {
       var a = document.createElement("a");
       a.className = "lien";
@@ -465,6 +496,23 @@ const JOURS = [
   document.getElementById("fermer").addEventListener("click", function () { modal.close(); });
   modal.addEventListener("click", function (e) { if (e.target === modal) modal.close(); }); // clic hors de la carte
   modal.addEventListener("close", function () { document.getElementById("modal-corps").replaceChildren(); });
+
+  /* ---------- Seconde fenêtre : l'énigme ---------- */
+  var modalEnigme = document.getElementById("modal-enigme");
+  function afficherEnigme(jour, enigme) {
+    if (!estOuvrable(jour)) return; // même verrou par date
+    document.getElementById("enigme-titre").textContent = enigme.titre || "L'énigme du jour";
+    var c = document.getElementById("enigme-corps");
+    c.replaceChildren();
+    var para = document.createElement("p");
+    para.textContent = enigme.texte;
+    c.appendChild(para);
+    if (typeof modalEnigme.showModal === "function") modalEnigme.showModal();
+    else modalEnigme.setAttribute("open", "");
+  }
+  document.getElementById("fermer-enigme").addEventListener("click", function () { modalEnigme.close(); });
+  modalEnigme.addEventListener("click", function (ev) { if (ev.target === modalEnigme) modalEnigme.close(); });
+  modalEnigme.addEventListener("close", function () { document.getElementById("enigme-corps").replaceChildren(); });
 
   /* ---------- Compte à rebours ---------- */
   function deuxChiffres(n) { return (n < 10 ? "0" : "") + n; }
