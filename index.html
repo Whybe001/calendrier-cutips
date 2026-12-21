@@ -176,7 +176,7 @@
   }
   #modal-corps iframe { aspect-ratio: 16 / 9; }
   #modal-corps a.lien {
-    display: inline-block; padding: .55rem 1rem; border-radius: 999px;
+    display: inline-block; margin: 0 .5rem .6rem 0; padding: .55rem 1rem; border-radius: 999px;
     background: var(--or); color: #3a2600; font-weight: 600; text-decoration: none;
   }
   #modal-corps a.lien:hover { filter: brightness(1.08); }
@@ -260,6 +260,8 @@ const CONFIG = {
      video : identifiant YouTube, ex. "dQw4w9WgXcQ" — optionnel
      fichierVideo : chemin d'un fichier .mp4 du dépôt, ex. "videos/jour12.mp4" — optionnel
      affiche : image affichée avant la lecture de la vidéo, ex. "images/jour12.jpg" — optionnel
+     liens : [ { intro: "phrase au-dessus du bouton (facultatif)", url: "https://...", texte: "Bouton" }, ... ]
+             — pour plusieurs liens (un seul : utilise "lien")
      enigme : { texte: "...", titre: "...", bouton: "..." } — optionnel
               un bouton sous le texte ouvre une seconde fenêtre avec l'énigme
               (titre et bouton sont facultatifs)
@@ -296,7 +298,10 @@ const JOURS = [
       bouton: "Ouvre ton énigme de la journée",
       texte: "Retourne là où tu as grandi,\nLà où l'océan n'a jamais fini.\nSur les murs, les dauphins nagent encore,\nGardiens d'un monde où tout est trésor.\n\nParmi les cartons et les meubles entassés,\nUn voyageur tout bleu attend, bien rangé.\nIl a fait le tour du monde, sans bouger d'ici,\nEt garde en son dos ce que tu recherches le plus aujourd'hui.\n\nNe l'ouvre pas tout entier, ne cherche pas trop bas :\nC'est tout en haut, dans la petite poche, que je suis là."
     } },
-  /* 22 */ { titre: "Meilleur moment ?", texte : "Notre meilleur moment à date est celui là pour toi ?", lien : { url: "https://share.icloud.com/photos/025NbLyIP3hoxYEd4syD4nRzg", texte: "Voir le tient" }, texte : "Et voici le mien, il a changé depuis ☺️:", lien : { url: "https://share.icloud.com/photos/045zGnSzeNEjDFGWHyrU0696A", texte: "Voir mon mien" } },
+  /* 22 */ { titre: "Meilleur moment ?", liens: [
+    { intro: "Notre meilleur moment à date est celui là pour toi ?", url: "https://share.icloud.com/photos/025NbLyIP3hoxYEd4syD4nRzg", texte: "Voir le tient" },
+    { intro: "Et voici le mien, il a changé depuis ☺️:", url: "https://share.icloud.com/photos/045zGnSzeNEjDFGWHyrU0696A", texte: "Voir mon mien" }
+  ] },
   /* 23 */ { titre: "Ishnuala 2.0", texte: "Nous2026❤️ what about 2027 ein ? 🥰", image: "images/jour23.jpg" },
   /* 24 */ { titre: "Joyeuses Nowel Cutips !", texte: "Tcé, je sentais que tu avais pas envie que ce calendrier finisse. Tu voudrais qu'elle soit pour la vie ? C'est bien pour cela qu'il faut en profiter pendant que tu la vie encore :3 Sache qu'elle sera toujours là et que ce que j'ai fait pour toi en ce décembre, c'est pas le seul et c'est pas fini. Je t'aime beaucoup Cutips ❤️. Ce qu'on vit, les petites attentions que je te donne, ce n'est que le début.\n—\nAkwir onike ewe, epitc e sakihitan. Mitwi ka itactek nehe eki waptartan: Mocak ka mikwermitin apomci wec pe itean, apomci wec itotoman, nka mrwatctan nehe ki matisiwino, ki sakihitowinano. Warwik maka ki otcinano. Micta kisakon nehe ka mitekw. E ntwertaman aric kitci miroprik wehe, nka skinomasoun kitci pikitnaman nehe ka kisokik. Kitci wawerta kinoptaman kakei kitci wawerta nanikaman nehe ka kisokok. Otci kir, otci nin, otci kirano. Ma ni itan kitci wercik. Nikiskerten ni kitci armak. Enko mako ka itaniok, wercin ni wircike e tacikaniok aric maka awek e takoskenatc, mamo e motewin, korwe arman. Ki sakihitin. Tshatshitin Cutips. Nka mirwatisin otci nin, otci kir, otci kirano 🥰 Jusqu’à la fin des teeeemps ! Jusqu’au bout du moooonde; partir avec toi 🎶😆", images: "images/jour_24.JPG" }
 ];
@@ -480,15 +485,23 @@ const JOURS = [
       be.addEventListener("click", function () { afficherEnigme(jour, d.enigme); });
       corps.appendChild(be);
     }
-    if (d.lien && d.lien.url && /^https?:\/\//i.test(d.lien.url)) {
+    var liens = Array.isArray(d.liens) ? d.liens.slice() : [];
+    if (d.lien) liens.push(d.lien);
+    liens.forEach(function (l) {
+      if (!l || !l.url || !/^https?:\/\//i.test(l.url)) return;
+      if (l.intro) {
+        var pi = document.createElement("p");
+        pi.textContent = l.intro;
+        corps.appendChild(pi);
+      }
       var a = document.createElement("a");
       a.className = "lien";
-      a.href = d.lien.url;
+      a.href = l.url;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
-      a.textContent = d.lien.texte || "Ouvrir";
+      a.textContent = l.texte || "Ouvrir";
       corps.appendChild(a);
-    }
+    });
     if (typeof modal.showModal === "function") modal.showModal();
     else modal.setAttribute("open", "");
   }
